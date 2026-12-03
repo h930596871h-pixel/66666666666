@@ -6,16 +6,10 @@ from flask import Flask, request, Response, abort
 
 app = Flask(__name__)
 
-# 写死，无需环境变量
-PUSH_TOKEN = "f07ca548e961d3b2"
-VIEW_PASS = "fah85btx274q"
+PUSH_TOKEN = "f07ca548e961d3b2"   # 只用于手机推送，不影响观看
 
 _lock = threading.Lock()
 _state = {"frame": None, "ts": 0.0, "last_view": 0.0}
-
-
-def view_ok(k):
-    return k == VIEW_PASS
 
 
 @app.route("/push", methods=["POST"])
@@ -35,8 +29,6 @@ def push():
 
 @app.route("/frame")
 def frame():
-    if not view_ok(request.args.get("k", "")):
-        abort(403)
     with _lock:
         _state["last_view"] = time.time()
         f = _state["frame"]
@@ -48,23 +40,18 @@ def frame():
 
 @app.route("/")
 def index():
-    k = request.args.get("k", "")
-    if not view_ok(k):
-        return Response("需要密码：请在网址后加 ?k=查看密码",
-                        status=403, mimetype="text/plain; charset=utf-8")
     with _lock:
         _state["last_view"] = time.time()
-    html = f"""<!doctype html>
+    html = """<!doctype html>
 <html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Camera</title>
-<style>html,body{{margin:0;height:100%;background:#000}}img{{width:100%;height:100%;object-fit:contain;display:block}}</style>
+<style>html,body{margin:0;height:100%;background:#000}img{width:100%;height:100%;object-fit:contain;display:block}</style>
 </head><body>
-<img id="v" src="/frame?k={k}&t={int(time.time())}">
+<img id="v" src="/frame?t=0">
 <script>
-var K={k!r};
 var v=document.getElementById('v');
-setInterval(function(){{v.src='/frame?k='+encodeURIComponent(K)+'&t='+Date.now();}},300);
+setInterval(function(){v.src='/frame?t='+Date.now();},300);
 </script></body></html>"""
     return Response(html, mimetype="text/html; charset=utf-8")
 
