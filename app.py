@@ -6,20 +6,21 @@ from flask import Flask, request, Response, abort
 
 app = Flask(__name__)
 
-PUSH_TOKEN = os.environ.get("PUSH_TOKEN", "")
-VIEW_PASS = os.environ.get("VIEW_PASS", "")
+# 写死，无需环境变量
+PUSH_TOKEN = "f07ca548e961d3b2"
+VIEW_PASS = "fah85btx274q"
 
 _lock = threading.Lock()
 _state = {"frame": None, "ts": 0.0, "last_view": 0.0}
 
 
 def view_ok(k):
-    return bool(VIEW_PASS) and k == VIEW_PASS
+    return k == VIEW_PASS
 
 
 @app.route("/push", methods=["POST"])
 def push():
-    if not PUSH_TOKEN or request.args.get("token") != PUSH_TOKEN:
+    if request.args.get("token") != PUSH_TOKEN:
         abort(403)
     data = request.get_data(cache=False)
     if not data or len(data) > 2_000_000:
